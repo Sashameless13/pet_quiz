@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Тест: какое домашнее животное тебе подходит?</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --accent2:#10b981;
+      --danger:#ef4444;
+      --border:#e5e7eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #eef2ff, var(--bg));
+      color:var(--text);
+    }
+    header{
+      padding:28px 16px 8px;
+      text-align:center;
+    }
+    header h1{margin:0 0 6px; font-size: clamp(20px, 4vw, 32px);}
+    header p{margin:0; color:var(--muted)}
+    .wrap{
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.06);
+      padding: 18px;
+      margin: 14px 0;
+    }
+    .q-title{
+      font-weight: 700;
+      margin: 0 0 10px;
+      font-size: 18px;
+    }
+    .options{
+      display:grid;
+      gap:10px;
+    }
+    .opt{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px 12px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      cursor:pointer;
+      transition: transform .05s ease, border-color .15s ease, background .15s ease;
+      background:#fbfbff;
+    }
+    .opt:hover{border-color:#c7d2fe; background:#f4f6ff}
+    .opt input{margin-top:3px}
+    .meta{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .btns{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 10px;
+    }
+    button{
+      border:0;
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-weight: 700;
+      cursor:pointer;
+      transition: transform .05s ease, opacity .15s ease;
+    }
+    button:active{transform: translateY(1px)}
+    .primary{background: var(--accent); color:#fff}
+    .secondary{background:#eef2ff; color: #1e3a8a}
+    .ghost{background:#fff; border:1px solid var(--border); color: var(--text)}
+    .warn{background: var(--danger); color:#fff}
+    .hidden{display:none}
+    .result{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:12px;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #ecfeff;
+      color:#0f766e;
+      border: 1px solid #a7f3d0;
+      width: fit-content;
+    }
+    .animal{
+      font-size: 26px;
+      margin: 0;
+    }
+    .desc{
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .tips{
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .small{
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .progress{
+      height:10px;
+      background:#eef2ff;
+      border-radius:999px;
+      overflow:hidden;
+      border: 1px solid var(--border);
+    }
+    .bar{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width .2s ease;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Тест: какое домашнее животное тебе подходит?</h1>
+    <p>Ответь на 8 вопросов — и узнаешь результат 😊</p>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="meta">
+        <div><b>Прогресс:</b> <span id="progressText">0/8</span></div>
+        <div style="min-width:220px; flex:1; max-width:360px;">
+          <div class="progress" aria-label="Прогресс теста">
+            <div class="bar" id="progressBar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="btns">
+        <button class="primary" id="btnCalc">Показать результат</button>
+        <button class="ghost" id="btnReset">Сбросить ответы</button>
+      </div>
+      <p class="small" id="hint">Выбери вариант в каждом вопросе.</p>
+    </section>
+
+    <form id="quiz"></form>
+
+    <section class="card hidden" id="resultCard" aria-live="polite">
+      <div class="result">
+        <span class="badge" id="badge">Твой результат</span>
+        <h2 class="animal" id="animalTitle"></h2>
+        <p class="desc" id="animalDesc"></p>
+        <ul class="tips" id="animalTips"></ul>
+        <p class="small" id="tieNote"></p>
+        <div class="btns">
+          <button type="button" class="secondary" id="btnTryAgain">Пройти ещё раз</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 5 результатов
+    const animals = ["Кошка", "Собака", "Хомяк", "Кролик", "Попугай"];
+
+    // Вопросы для 10–11 лет: простые и добрые.
+    // Каждый вариант добавляет очки одному/нескольким животным.
+    const questions = [
+      {
+        text: "1) Сколько времени ты готов(а) уделять питомцу каждый день?",
+        options: [
+          { text: "Много! Я люблю гулять/играть долго.", score: { "Собака": 3, "Кошка": 1 } },
+          { text: "Нормально: немного поиграть и покормить.", score: { "Кошка": 2, "Кролик": 2, "Попугай": 1 } },
+          { text: "Немного: у меня много уроков и кружков.", score: { "Хомяк": 3, "Попугай": 2 } }
+        ]
+      },
+      {
+        text: "2) Как тебе больше нравится проводить время дома?",
+        options: [
+          { text: "Спокойно: читать, рисовать, собирать лего.", score: { "Кошка": 2, "Хомяк": 2, "Кролик": 2 } },
+          { text: "Активно: бегать, играть, придумывать квесты.", score: { "Собака": 3, "Попугай": 1 } },
+          { text: "Общаться: люблю, когда со мной разговаривают.", score: { "Попугай": 3, "Собака": 1 } }
+        ]
+      },
+      {
+        text: "3) Что для тебя важнее в питомце?",
+        options: [
+          { text: "Чтобы был ласковый и любил сидеть рядом.", score: { "Кошка": 3, "Кролик": 2 } },
+          { text: "Чтобы был весёлый и играл со мной.", score: { "Собака": 3, "Попугай": 2 } },
+          { text: "Чтобы за ним было проще ухаживать.", score: { "Хомяк": 3, "Кошка": 1 } }
+        ]
+      },
+      {
+        text: "4) Тебя не пугает шерсть/уборка?",
+        options: [
+          { text: "Не пугает! Я готов(а) помогать убираться.", score: { "Собака": 2, "Кошка": 2, "Кролик": 2 } },
+          { text: "Чуть-чуть пугает. Хочу меньше уборки.", score: { "Попугай": 2, "Хомяк": 2, "Кошка": 1 } },
+          { text: "Очень пугает. Хочу максимально просто.", score: { "Хомяк": 3 } }
+        ]
+      },
+      {
+        text: "5) Какой дом у тебя (примерно)?",
+        options: [
+          { text: "Есть место, можно поставить клетку/домик.", score: { "Хомяк": 2, "Кролик": 2, "Попугай": 2 } },
+          { text: "Места немного, лучше компактный питомец.", score: { "Хомяк": 3, "Попугай": 2, "Кошка": 1 } },
+          { text: "Места много, можно даже для активного питомца.", score: { "Собака": 3, "Кошка": 1 } }
+        ]
+      },
+      {
+        text: "6) Ты любишь прогулки на улице?",
+        options: [
+          { text: "Да! Гулять — это круто.", score: { "Собака": 3 } },
+          { text: "Иногда, но не каждый день.", score: { "Кошка": 2, "Попугай": 1, "Кролик": 1 } },
+          { text: "Не очень, я больше домашний человек.", score: { "Кошка": 2, "Хомяк": 2, "Попугай": 2 } }
+        ]
+      },
+      {
+        text: "7) Как ты относишься к звукам?",
+        options: [
+          { text: "Мне ок, если питомец иногда шумит.", score: { "Попугай": 3, "Собака": 1 } },
+          { text: "Хочу, чтобы было тихо.", score: { "Кошка": 2, "Кролик": 2, "Хомяк": 1 } },
+          { text: "Лучше очень тихо — я быстро устаю от шума.", score: { "Кошка": 2, "Хомяк": 2 } }
+        ]
+      },
+      {
+        text: "8) Какой вариант тебе кажется самым классным?",
+        options: [
+          { text: "Дружить, учить команды, играть вместе.", score: { "Собака": 3 } },
+          { text: "Нежность и уют: мур-мур рядом.", score: { "Кошка": 3 } },
+          { text: "Милый маленький питомец в домике/клетке.", score: { "Хомяк": 2, "Кролик": 2 } },
+          { text: "Питомец, который может “разговаривать” и быть забавным.", score: { "Попугай": 3 } }
+        ]
+      }
+    ];
+
+    const descriptions = {
+      "Кошка": {
+        desc: "Тебе подходит кошка — спокойный, умный и уютный друг. Кошки любят ласку, но уважают личное пространство.",
+        tips: [
+          "Попроси взрослых помочь выбрать корм и лоток.",
+          "Играй с кошкой каждый день 10–15 минут.",
+          "Не буди кошку, когда она спит — ей важен отдых."
+        ]
+      },
+      "Собака": {
+        desc: "Тебе подходит собака — самый верный друг! С собакой много игр, прогулок и радости.",
+        tips: [
+          "Прогулки и внимание — каждый день.",
+          "Учись простым командам вместе со взрослыми.",
+          "Собаке важно общение — не оставляй её надолго одну."
+        ]
+      },
+      "Хомяк": {
+        desc: "Тебе подходит хомяк — маленький и милый питомец. Он не занимает много места, но за ним всё равно нужен уход.",
+        tips: [
+          "Клетку нужно регулярно чистить (с помощью взрослых).",
+          "Хомяки активны вечером — это нормально.",
+          "Не буди хомяка днём: ему нужен сон."
+        ]
+      },
+      "Кролик": {
+        desc: "Тебе подходит кролик — мягкий и дружелюбный питомец. Он любит спокойствие и аккуратное обращение.",
+        tips: [
+          "Кролика лучше гладить спокойно и нежно.",
+          "Нужны безопасные игрушки и место для движения.",
+          "Обязательно узнай у взрослых про правильное питание."
+        ]
+      },
+      "Попугай": {
+        desc: "Тебе подходит попугай — любопытный и общительный питомец. С ним весело, он любит внимание и занятия.",
+        tips: [
+          "Разговаривай с попугаем и учи простым словам.",
+          "Клетку и воду нужно поддерживать чистыми.",
+          "Попугаю нужны игрушки и время “полетать” в безопасной комнате (с взрослыми)."
+        ]
+      }
+    };
+
+    const quizEl = document.getElementById("quiz");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const hint = document.getElementById("hint");
+
+    const btnCalc = document.getElementById("btnCalc");
+    const btnReset = document.getElementById("btnReset");
+    const btnTryAgain = document.getElementById("btnTryAgain");
+
+    const resultCard = document.getElementById("resultCard");
+    const animalTitle = document.getElementById("animalTitle");
+    const animalDesc = document.getElementById("animalDesc");
+    const animalTips = document.getElementById("animalTips");
+    const tieNote = document.getElementById("tieNote");
+
+    function renderQuiz(){
+      quizEl.innerHTML = "";
+      questions.forEach((q, qi) => {
+        const card = document.createElement("section");
+        card.className = "card";
+        const title = document.createElement("p");
+        title.className = "q-title";
+        title.textContent = q.text;
+
+        const opts = document.createElement("div");
+        opts.className = "options";
+
+        q.options.forEach((opt, oi) => {
+          const id = `q${qi}_o${oi}`;
+          const label = document.createElement("label");
+          label.className = "opt";
+          label.setAttribute("for", id);
+
+          const input = document.createElement("input");
+          input.type = "radio";
+          input.name = `q${qi}`;
+          input.id = id;
+          input.value = String(oi);
+          input.addEventListener("change", updateProgress);
+
+          const span = document.createElement("span");
+          span.textContent = opt.text;
+
+          label.appendChild(input);
+          label.appendChild(span);
+          opts.appendChild(label);
+        });
+
+        card.appendChild(title);
+        card.appendChild(opts);
+        quizEl.appendChild(card);
+      });
+
+      updateProgress();
+    }
+
+    function countAnswered(){
+      let answered = 0;
+      for(let i=0;i<questions.length;i++){
+        if(document.querySelector(`input[name="q${i}"]:checked`)) answered++;
+      }
+      return answered;
+    }
+
+    function updateProgress(){
+      const answered = countAnswered();
+      progressText.textContent = `${answered}/${questions.length}`;
+      const pct = Math.round((answered / questions.length) * 100);
+      progressBar.style.width = pct + "%";
+
+      if(answered === questions.length){
+        hint.textContent = "Готово! Можно показывать результат.";
+        hint.style.color = "var(--accent2)";
+      } else {
+        hint.textContent = "Выбери вариант в каждом вопросе.";
+        hint.style.color = "var(--muted)";
+      }
+    }
+
+    function calcResult(){
+      // Проверка что все отвечено
+      if(countAnswered() !== questions.length){
+        hint.textContent = "Похоже, ты ответил(а) не на все вопросы 🙂";
+        hint.style.color = "var(--danger)";
+        resultCard.classList.add("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      // Очки
+      const scores = {};
+      animals.forEach(a => scores[a] = 0);
+
+      questions.forEach((q, qi) => {
+        const chosen = document.querySelector(`input[name="q${qi}"]:checked`);
+        const opt = q.options[Number(chosen.value)];
+        for(const [animal, points] of Object.entries(opt.score)){
+          scores[animal] += points;
+        }
+      });
+
+      // Лучший результат
+      let max = -Infinity;
+      for(const a of animals) max = Math.max(max, scores[a]);
+
+      const winners = animals.filter(a => scores[a] === max);
+
+      // Если ничья — выбираем из победителей "самый подходящий" по доп. правилу:
+      // добавим маленький тай-брейк по вопросам 1 и 6 (время и прогулки), иначе случайно.
+      let final = winners[0];
+      if(winners.length > 1){
+        const tiebreak = {};
+        winners.forEach(a => tiebreak[a] = 0);
+
+        // q0 (время): если выбран 0 -> собака+2, 1 -> кошка/кролик+1, 2 -> хомяк/попугай+1
+        const a0 = Number(document.querySelector(`input[name="q0"]:checked`).value);
+        if(a0 === 0){ if(tiebreak["Собака"] !== undefined) tiebreak["Собака"] += 2; }
+        if(a0 === 1){ if(tiebreak["Кошка"] !== undefined) tiebreak["Кошка"] += 1; if(tiebreak["Кролик"] !== undefined) tiebreak["Кролик"] += 1; }
+        if(a0 === 2){ if(tiebreak["Хомяк"] !== undefined) tiebreak["Хомяк"] += 1; if(tiebreak["Попугай"] !== undefined) tiebreak["Попугай"] += 1; }
+
+        // q5 (прогулки)
+        const a5 = Number(document.querySelector(`input[name="q5"]:checked`).value);
+        if(a5 === 0){ if(tiebreak["Собака"] !== undefined) tiebreak["Собака"] += 2; }
+        if(a5 === 1){ if(tiebreak["Кошка"] !== undefined) tiebreak["Кошка"] += 1; }
+        if(a5 === 2){ if(tiebreak["Кошка"] !== undefined) tiebreak["Кошка"] += 1; if(tiebreak["Хомяк"] !== undefined) tiebreak["Хомяк"] += 1; }
+
+        // выбрать с максимальным тай-брейком
+        let tbMax = -Infinity;
+        for(const a of winners) tbMax = Math.max(tbMax, tiebreak[a]);
+
+        const tbWinners = winners.filter(a => tiebreak[a] === tbMax);
+        final = tbWinners[Math.floor(Math.random() * tbWinners.length)];
+
+        tieNote.textContent = "Если вдруг получилась ничья — я выбрал(а) самый близкий вариант по твоим ответам 🙂";
+      } else {
+        tieNote.textContent = "";
+      }
+
+      // Показ результата
+      const info = descriptions[final];
+      animalTitle.textContent = final;
+      animalDesc.textContent = info.desc;
+
+      animalTips.innerHTML = "";
+      info.tips.forEach(t => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        animalTips.appendChild(li);
+      });
+
+      resultCard.classList.remove("hidden");
+      resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetAll(){
+      // сброс выбора
+      document.querySelectorAll('input[type="radio"]').forEach(i => i.checked = false);
+      resultCard.classList.add("hidden");
+      tieNote.textContent = "";
+      hint.textContent = "Выбери вариант в каждом вопросе.";
+      hint.style.color = "var(--muted)";
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    btnCalc.addEventListener("click", (e) => { e.preventDefault(); calcResult(); });
+    btnReset.addEventListener("click", (e) => { e.preventDefault(); resetAll(); });
+    btnTryAgain.addEventListener("click", () => resetAll());
+
+    renderQuiz();
+  </script>
+</body>
+</html>
